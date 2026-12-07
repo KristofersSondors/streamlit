@@ -869,7 +869,7 @@ describe("BlockNodeRenderer card blocks", () => {
   }
 
   function makeCard(
-    slots: { extras?: AppNode[]; actions?: AppNode[]; body?: AppNode[] },
+    slots: { extras?: AppNode[]; headerExtras?: AppNode[]; body?: AppNode[] },
     cardProps: Partial<BlockProto.Card.$Properties> = {},
     blockProps: Partial<BlockProto.$Properties> = {}
   ): BlockNode {
@@ -879,7 +879,7 @@ describe("BlockNodeRenderer card blocks", () => {
       [
         makeSlot(slots.body ?? [], Direction.VERTICAL),
         makeSlot(slots.extras ?? [], Direction.HORIZONTAL),
-        makeSlot(slots.actions ?? [], Direction.HORIZONTAL),
+        makeSlot(slots.headerExtras ?? [], Direction.HORIZONTAL),
       ],
       new BlockProto({
         allowEmpty: true,
@@ -895,7 +895,7 @@ describe("BlockNodeRenderer card blocks", () => {
     renderWithContexts(makeBlockNodeComponent(makeCard({})))
 
     expect(screen.getByRole("group", { name: "Revenue" })).toBeVisible()
-    expect(screen.queryByTestId("stCardActions")).not.toBeInTheDocument()
+    expect(screen.queryByTestId("stCardHeaderExtras")).not.toBeInTheDocument()
   })
 
   it("renders each slot's children in its own place", () => {
@@ -903,7 +903,7 @@ describe("BlockNodeRenderer card blocks", () => {
       makeBlockNodeComponent(
         makeCard({
           extras: [text("extras child")],
-          actions: [text("actions child")],
+          headerExtras: [text("header extras child")],
           body: [text("body child")],
         })
       )
@@ -913,8 +913,8 @@ describe("BlockNodeRenderer card blocks", () => {
     const header = screen.getByTestId("stCardHeader")
     expect(card).toContainElement(screen.getByText("body child"))
     expect(header).toContainElement(screen.getByText("extras child"))
-    expect(screen.getByTestId("stCardActions")).toContainElement(
-      screen.getByText("actions child")
+    expect(screen.getByTestId("stCardHeaderExtras")).toContainElement(
+      screen.getByText("header extras child")
     )
     expect(header).not.toContainElement(screen.getByText("body child"))
   })

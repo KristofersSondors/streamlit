@@ -82,6 +82,14 @@ for column, (name, border, background) in zip(st.columns(4), SURFACES, strict=Tr
 st.header("Header")
 header_cards("header", list(st.columns(3)), with_chart=True)
 
+st.header("Header extras")
+with st.card("Accounts", caption="Needs review", key="header_extras_card") as card:
+    card.header_extras.button(
+        "Refresh", icon=":material/refresh:", key="header_extras_refresh"
+    )
+    card.header_extras.button("Large", size="large", key="header_extras_large")
+    st.write("Body")
+
 st.header("Sizing")
 sizing_columns = st.columns(3)
 with sizing_columns[0]:

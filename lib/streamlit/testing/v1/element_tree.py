@@ -4076,8 +4076,9 @@ class Grid(Block):
 class Card(Block):
     """A representation of ``st.card``.
 
-    The card's children are its header slots and its body. Query the card to
-    find the elements inside it, for example ``at.card[0].markdown``.
+    The card's children are its body and header slots. Query the card to find
+    the elements inside it, for example ``at.card[0].markdown``. Use
+    ``header_extras`` for the right-aligned header slot.
 
     The card's own caption and help text are ``caption_text`` and
     ``help_text``, because ``caption`` and ``help`` are the collections of
@@ -4114,6 +4115,15 @@ class Card(Block):
         # Width and height live on the parent block, same as the block id.
         self.width = _public_width(None if block is None else block.width_config)
         self.height = _public_height(None if block is None else block.height_config)
+
+    @property
+    def header_extras(self) -> Block:
+        """The right-aligned ``header_extras`` slot of this card."""
+        # Children: body (0), reserved left slot (1), header_extras (2).
+        child = self.children[2]
+        if not isinstance(child, Block):
+            raise TypeError("Card header_extras is missing.")
+        return child
 
 
 @dataclass(repr=False)

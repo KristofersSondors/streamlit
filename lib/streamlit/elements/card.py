@@ -281,7 +281,23 @@ class CardMixin:
             https://doc-card2.streamlit.app/
             height: 420px
 
-        **Example 3: A filled card without an outline**
+        **Example 3: Header extras**
+
+        Write compact controls into ``header_extras``. Buttons there default
+        to ``size="xsmall"`` unless you set ``size`` yourself.
+
+        .. code-block:: python
+            :filename: streamlit_app.py
+
+            import streamlit as st
+
+            with st.card("Accounts", caption="Needs review") as card:
+                if card.header_extras.button("Refresh", icon=":material/refresh:"):
+                    st.rerun()
+                st.write("12 accounts need review.")
+
+
+        **Example 4: A filled card without an outline**
 
         Set ``background=True`` for a card that is filled with the theme's
         secondary background color.
@@ -364,24 +380,26 @@ class CardMixin:
 
         # The body and the header slots are always created, with the body first
         # at ``BlockProto.Card.Child.BODY``, so every child keeps its place
-        # whether or not a slot is written. The agent API treats them as
-        # transparent, so it reports the body's content as the card's own.
-        slot_agent_props = agent_spec.block("container", transparent=True)
+        # whether or not a slot is written. The body and the reserved left slot
+        # stay transparent to the agent API; ``header_extras`` is a real child
+        # so its widgets appear in the agent snapshot.
+        transparent_props = agent_spec.block("container", transparent=True)
+        header_extras_props = agent_spec.block("container")
         body = cast(
             "CardContainer",
             card_dg._block(
                 _body_proto(),
                 dg_type=get_dg_singleton_instance().card_container_cls,
-                agent_props=slot_agent_props,
+                agent_props=transparent_props,
             ),
         )
-        body._header_extras = card_dg._block(
+        body._title_cluster_extras = card_dg._block(
             _header_slot_proto(justify="left"),
-            agent_props=slot_agent_props,
+            agent_props=transparent_props,
         )
-        body._actions = card_dg._block(
+        body._header_extras = card_dg._block(
             _header_slot_proto(justify="right"),
-            agent_props=slot_agent_props,
+            agent_props=header_extras_props,
         )
         return body
 

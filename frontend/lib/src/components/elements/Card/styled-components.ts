@@ -62,7 +62,7 @@ export const StyledCard = styled.div<StyledCardProps>(
   }
 )
 
-/** Title cluster on the left, `actions` on the right. */
+/** Title cluster on the left, `header_extras` on the right. */
 export const StyledCardHeader = styled.div(({ theme }) => ({
   display: "flex",
   alignItems: "flex-start",
@@ -161,7 +161,7 @@ export const StyledCardCaption = styled.div(({ theme }) => ({
   },
 }))
 
-/** Right column that holds `actions`. It scrolls instead of widening the page. */
+/** Right column that holds `header_extras`. It scrolls instead of widening the page. */
 export const StyledCardActions = styled.div({
   display: "flex",
   flex: "0 1 auto",

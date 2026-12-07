@@ -24,6 +24,7 @@ import {
   FlexContext,
   type IFlexContext,
 } from "~lib/components/core/Layout/FlexContext"
+import { DefaultButtonSizeContext } from "~lib/components/shared/BaseButton/DefaultButtonSizeContext"
 import { useEmotionTheme } from "~lib/hooks/useEmotionTheme"
 import { mockTheme } from "~lib/mocks/mockTheme"
 import { mockEllipsizedLabels, render } from "~lib/test_util"
@@ -45,8 +46,8 @@ const getProps = (
   hasContentWidth: false,
   hasFixedWidth: false,
   isStale: false,
+  titleClusterExtras: null,
   headerExtras: null,
-  actions: null,
   body: <div>body</div>,
   ...props,
 })
@@ -114,29 +115,41 @@ describe("Card", () => {
   })
 
   describe("slots", () => {
-    it("renders the extras, actions, and body", () => {
+    it("renders the header extras and body", () => {
       render(
         <Card
           {...getProps(
             {},
             {
-              headerExtras: <span>extras</span>,
-              actions: <button type="button">act</button>,
+              titleClusterExtras: <span>cluster</span>,
+              headerExtras: <button type="button">act</button>,
             }
           )}
         />
       )
 
-      expect(screen.getByText("extras")).toBeVisible()
+      expect(screen.getByText("cluster")).toBeVisible()
       expect(screen.getByRole("button", { name: "act" })).toBeVisible()
       expect(screen.getByText("body")).toBeVisible()
+      expect(screen.getByTestId("stCardHeaderExtras")).toBeVisible()
     })
 
-    it("renders no actions wrapper for an empty actions slot", () => {
+    it("renders no header-extras wrapper for an empty slot", () => {
       render(<Card {...getProps()} />)
 
-      expect(screen.queryByTestId("stCardActions")).not.toBeInTheDocument()
+      expect(
+        screen.queryByTestId("stCardHeaderExtras")
+      ).not.toBeInTheDocument()
       expect(screen.getByTestId("stCardHeader")).toBeVisible()
+    })
+
+    it("defaults header-extras buttons to xsmall when size is unspecified", () => {
+      const SizeProbe = (): React.ReactElement => {
+        const size = useContext(DefaultButtonSizeContext)
+        return <div data-testid="size-probe">{String(size)}</div>
+      }
+      render(<Card {...getProps({}, { headerExtras: <SizeProbe /> })} />)
+      expect(screen.getByTestId("size-probe")).toHaveTextContent("xsmall")
     })
   })
 

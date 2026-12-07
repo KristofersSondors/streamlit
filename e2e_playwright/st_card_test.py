@@ -102,6 +102,18 @@ def test_header_variants_in_main_and_sidebar(app: Page):
     assert abs(_css_px(caption, "lineHeight") - 16.8) < 0.1
 
 
+def test_header_extras_defaults_to_xsmall_buttons(app: Page):
+    card = _card(app, "header_extras_card")
+    extras = card.get_by_test_id("stCardHeaderExtras")
+    expect(extras).to_be_visible()
+    refresh = extras.get_by_test_id("stButton").nth(0).locator("button")
+    large = extras.get_by_test_id("stButton").nth(1).locator("button")
+    # xsmall is 1.5rem (24px); large is 2.5rem (40px) at the default root size.
+    expect(refresh).to_have_css("min-height", "24px")
+    expect(large).to_have_css("min-height", "40px")
+    expect(card.get_by_text("Body")).to_be_visible()
+
+
 def test_surfaces_and_nested_background(app: Page):
     for surface in SURFACES:
         expect(_card(app, f"surface_{surface}")).to_be_visible()

@@ -32,6 +32,7 @@ import {
 } from "~lib/components/core/Layout/FlexContext"
 import { Direction } from "~lib/components/core/Layout/utils"
 import ThemeProvider from "~lib/components/core/ThemeProvider"
+import { DefaultButtonSizeContext } from "~lib/components/shared/BaseButton/DefaultButtonSizeContext"
 import { DynamicIcon } from "~lib/components/shared/Icon/DynamicIcon"
 import StreamlitMarkdown from "~lib/components/shared/StreamlitMarkdown/StreamlitMarkdown"
 import { Placement } from "~lib/components/shared/Tooltip/Tooltip"
@@ -71,10 +72,13 @@ export interface CardProps {
   hasFixedWidth: boolean
   /** Whether this card is retained from a stale script run. */
   isStale: boolean
-  /** Rendered `header_extras` slot, or null when it is empty. */
+  /**
+   * Reserved left title-cluster slot. Unused in this release; kept so child
+   * indices stay stable for a future left-side extras API.
+   */
+  titleClusterExtras: ReactNode
+  /** Rendered `header_extras` slot on the right, or null when it is empty. */
   headerExtras: ReactNode
-  /** Rendered `actions` slot, or null when it is empty. */
-  actions: ReactNode
   /** Rendered body, which holds the card's own content. */
   body: ReactNode
 }
@@ -116,8 +120,8 @@ const Card = ({
   hasContentWidth,
   hasFixedWidth,
   isStale,
+  titleClusterExtras,
   headerExtras,
-  actions,
   body,
 }: CardProps): ReactElement => {
   const { label, icon, caption, help, border, background } = element
@@ -195,7 +199,7 @@ const Card = ({
               </StyledCardHelp>
             )}
           </StyledCardLabelRow>
-          {headerExtras}
+          {titleClusterExtras}
           {hasCaption && (
             <StyledCardCaption
               id={captionId}
@@ -212,9 +216,11 @@ const Card = ({
             </StyledCardCaption>
           )}
         </StyledCardTitleCluster>
-        {notNullOrUndefined(actions) && (
-          <StyledCardActions data-testid="stCardActions">
-            {actions}
+        {notNullOrUndefined(headerExtras) && (
+          <StyledCardActions data-testid="stCardHeaderExtras">
+            <DefaultButtonSizeContext.Provider value="xsmall">
+              {headerExtras}
+            </DefaultButtonSizeContext.Provider>
           </StyledCardActions>
         )}
       </FlexContextProvider>

@@ -25,8 +25,8 @@ import streamlit as st
 from streamlit.elements.card import _LOGGER
 from streamlit.elements.lib.card_container import CardContainer
 from streamlit.errors import (
+    DuplicateWidgetID,
     StreamlitAPIException,
-    StreamlitDuplicateElementKey,
     StreamlitInvalidHeightError,
     StreamlitInvalidParameterTypeError,
     StreamlitInvalidWidthError,
@@ -110,19 +110,19 @@ class CardTest(DeltaGeneratorTestCase):
         ]
         # The body is the child that the frontend looks up by name.
         assert list(messages[1].metadata.delta_path)[-1] == BlockProto.Card.Child.BODY
-        body, extras, actions = (m.delta.add_block for m in messages[1:])
-        for slot in (extras, actions):
+        body, left, extras = (m.delta.add_block for m in messages[1:])
+        for slot in (left, extras):
             assert slot.flex_container.direction == (
                 BlockProto.FlexContainer.Direction.HORIZONTAL
             )
             assert slot.width_config.use_content is True
             assert slot.allow_empty is False
         assert (
-            extras.flex_container.justify
+            left.flex_container.justify
             == BlockProto.FlexContainer.Justify.JUSTIFY_START
         )
         assert (
-            actions.flex_container.justify
+            extras.flex_container.justify
             == BlockProto.FlexContainer.Justify.JUSTIFY_END
         )
         assert body.flex_container.direction == (
@@ -131,6 +131,19 @@ class CardTest(DeltaGeneratorTestCase):
         assert body.height_config.use_stretch is True
         assert body.width_config.use_stretch is True
         assert body.allow_empty is False
+
+    def test_header_extras_returns_the_right_slot(self) -> None:
+        """``header_extras`` is the right-aligned header slot."""
+        card = st.card("Revenue")
+        card.header_extras.text("go")
+        paths = [
+            list(m.metadata.delta_path)
+            for m in self.forward_msg_queue._queue
+            if m.delta.WhichOneof("type") == "new_element"
+        ]
+
+        assert paths == [[0, 0, 2, 0]]
+        assert card.header_extras is card.header_extras
 
     def test_elements_are_written_to_the_body(self) -> None:
         """Both ``with`` and direct calls write below the header slots."""
@@ -149,10 +162,7 @@ class CardTest(DeltaGeneratorTestCase):
     def test_header_slots_keep_their_position(self) -> None:
         """Writing to a slot doesn't move the body."""
         card = st.card("Revenue")
-        assert card._actions is not None
-        assert card._header_extras is not None
-        card._actions.text("action")
-        card._header_extras.text("extra")
+        card.header_extras.text("extra")
         card.text("body")
         paths = {
             m.delta.new_element.text.body: list(m.metadata.delta_path)
@@ -161,8 +171,7 @@ class CardTest(DeltaGeneratorTestCase):
         }
 
         assert paths == {
-            "action": [0, 0, 2, 0],
-            "extra": [0, 0, 1, 0],
+            "extra": [0, 0, 2, 0],
             "body": [0, 0, 0, 0],
         }
 
@@ -171,8 +180,7 @@ class CardTest(DeltaGeneratorTestCase):
         first = st.card("One")
         second = st.card("Two")
 
-        assert first._actions is not second._actions
-        assert first._header_extras is not second._header_extras
+        assert first.header_extras is not second.header_extras
 
     def test_key_sets_block_id(self) -> None:
         """``key`` gives the block an id for the CSS class."""
@@ -184,7 +192,7 @@ class CardTest(DeltaGeneratorTestCase):
         """Two cards can't share a key."""
         st.card("One", key="same")
 
-        with pytest.raises(StreamlitDuplicateElementKey):
+        with pytest.raises(DuplicateWidgetID):
             st.card("Two", key="same")
 
     def test_no_key_leaves_id_unset(self) -> None:
