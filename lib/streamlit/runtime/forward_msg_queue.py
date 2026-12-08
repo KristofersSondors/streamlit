@@ -132,12 +132,28 @@ class ForwardMsgQueue:
         if not retain_lifecycle_msgs:
             self._queue = []
         else:
-            retained: list[ForwardMsg] = []
+            # A fragment-scoped clear must not strip deltas from a completed
+            # full-app run whose FINISHED_SUCCESSFULLY is still queued: doing so
+            # delivers an incomplete full run marked successful, causing the
+            # browser's stale-node cleanup to prune the fragment's elements and
+            # widget state (issue #18180). Keep everything up to and including
+            # the last FINISHED_SUCCESSFULLY intact, and only filter messages
+            # queued after it.
+            preserve_through_idx = -1
+            if fragment_ids_this_run is not None:
+                for idx, msg in enumerate(self._queue):
+                    if (
+                        msg.WhichOneof("type") == "script_finished"
+                        and msg.script_finished == ForwardMsg.FINISHED_SUCCESSFULLY
+                    ):
+                        preserve_through_idx = idx
+
+            retained: list[ForwardMsg] = list(self._queue[: preserve_through_idx + 1])
             # A run's deltas follow its new_session and precede its
             # script_finished, so this holds the fragments whose output was
             # dropped from the run that finishes next.
             dropped_fragment_ids: set[str] = set()
-            for msg in self._queue:
+            for msg in self._queue[preserve_through_idx + 1 :]:
                 if not _is_retained_on_clear(msg, fragment_ids_this_run):
                     dropped_fragment_ids.add(msg.delta.fragment_id)
                     continue

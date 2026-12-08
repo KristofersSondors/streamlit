@@ -399,11 +399,11 @@ class ForwardMsgQueueTest(unittest.TestCase):
         unrelated_fragment_delta.delta.fragment_id = "unrelated_fragment_id"
 
         fmq.enqueue(NEW_SESSION_MSG)
+        fmq.enqueue(script_finished_msg)
         fmq.enqueue(current_fragment_delta1)
         fmq.enqueue(current_fragment_delta2)
         fmq.enqueue(unrelated_fragment_delta)
         fmq.enqueue(TEXT_DELTA_MSG1)  # no fragment id
-        fmq.enqueue(script_finished_msg)
         fmq.enqueue(session_status_changed_msg)
         fmq.enqueue(parent_msg)
 
@@ -421,9 +421,9 @@ class ForwardMsgQueueTest(unittest.TestCase):
         )
         expected_retained_messages = [
             NEW_SESSION_MSG,
+            expected_new_finished_message,
             unrelated_fragment_delta,
             TEXT_DELTA_MSG1,
-            expected_new_finished_message,
             session_status_changed_msg,
             parent_msg,
         ]
@@ -431,6 +431,90 @@ class ForwardMsgQueueTest(unittest.TestCase):
 
         fmq.clear()
         assert fmq._queue == []
+
+    def test_fragment_clear_preserves_completed_full_run_deltas(self):
+        """A fragment-scoped clear must not drop fragment deltas belonging to an
+        unflushed completed full-app run (issue #18180).
+        """
+        fmq = ForwardMsgQueue()
+
+        full_run_fragment_delta = self._fragment_delta(
+            "frag-a", make_delta_path(RootContainer.MAIN, (), 1)
+        )
+        full_finish = ForwardMsg()
+        full_finish.script_finished = (
+            ForwardMsg.ScriptFinishedStatus.FINISHED_SUCCESSFULLY
+        )
+
+        for msg in (
+            NEW_SESSION_MSG,
+            TEXT_DELTA_MSG1,
+            full_run_fragment_delta,
+            full_finish,
+        ):
+            fmq.enqueue(msg)
+
+        fmq.clear(retain_lifecycle_msgs=True, fragment_ids_this_run=["frag-a"])
+
+        assert fmq._queue == [
+            NEW_SESSION_MSG,
+            TEXT_DELTA_MSG1,
+            full_run_fragment_delta,
+            full_finish,
+        ]
+        assert (
+            fmq._queue[-1].script_finished
+            == ForwardMsg.ScriptFinishedStatus.FINISHED_SUCCESSFULLY
+        )
+
+    def test_fragment_clear_still_filters_messages_after_completed_full_run(self):
+        """Messages up to the last FINISHED_SUCCESSFULLY stay intact, while
+        matching fragment deltas enqueued after it are still cleared.
+        """
+        fmq = ForwardMsgQueue()
+
+        full_run_frag_delta = self._fragment_delta(
+            "frag-a", make_delta_path(RootContainer.MAIN, (), 1)
+        )
+        full_finish = ForwardMsg()
+        full_finish.script_finished = (
+            ForwardMsg.ScriptFinishedStatus.FINISHED_SUCCESSFULLY
+        )
+        later_frag_a_delta = self._fragment_delta(
+            "frag-a", make_delta_path(RootContainer.MAIN, (), 2)
+        )
+        later_frag_b_delta = self._fragment_delta(
+            "frag-b", make_delta_path(RootContainer.MAIN, (), 3)
+        )
+        later_frag_finish = self._fragment_finish("run-frag-a", ["frag-a"])
+
+        for msg in (
+            NEW_SESSION_MSG,
+            full_run_frag_delta,
+            full_finish,
+            later_frag_a_delta,
+            later_frag_b_delta,
+            later_frag_finish,
+        ):
+            fmq.enqueue(msg)
+
+        fmq.clear(retain_lifecycle_msgs=True, fragment_ids_this_run=["frag-a"])
+
+        assert fmq._queue == [
+            NEW_SESSION_MSG,
+            full_run_frag_delta,
+            full_finish,
+            later_frag_b_delta,
+            later_frag_finish,
+        ]
+        assert (
+            full_finish.script_finished
+            == ForwardMsg.ScriptFinishedStatus.FINISHED_SUCCESSFULLY
+        )
+        assert (
+            later_frag_finish.script_finished
+            == ForwardMsg.ScriptFinishedStatus.FINISHED_EARLY_FOR_RERUN
+        )
 
     @staticmethod
     def _fragment_delta(fragment_id: str, delta_path: list[int]) -> ForwardMsg:
